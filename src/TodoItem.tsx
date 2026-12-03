@@ -11,15 +11,19 @@ type Props = {
   updateIsDone: (id: string, value: boolean) => void;
   updateTodo: (id: string, newName: string, newDeadline: Date | null) => void;
   remove: (id: string) => void;
+  isDark: boolean;
 };
 
-const num2star = (n: number): string => "★".repeat(4 - n);
+const getStarColor = (priority: number, isDark: boolean): string => {
+  if (priority === 1) return isDark ? "text-green-400" : "text-green-600";
+  if (priority === 2) return isDark ? "text-yellow-300" : "text-yellow-500";
+  return isDark ? "text-red-400" : "text-red-500";
+};
 
-const getStarColor = (priority: number): string => {
-  const starCount = 4 - priority;
-  if (starCount === 1) return "text-red-500";
-  if (starCount === 2) return "text-yellow-500";
-  return "text-green-600";
+const getPriorityLabel = (priority: number): string => {
+  if (priority === 1) return "低";
+  if (priority === 2) return "中";
+  return "高";
 };
 
 const formattedDate = (date: Date) => {
@@ -31,6 +35,7 @@ const formattedDate = (date: Date) => {
 
 const TodoItem = (props: Props) => {
   const todo = props.todo;
+  const { isDark } = props;
   const [isEditing, setIsEditing] = useState(false);
   const [editingName, setEditingName] = useState(todo.name);
   const [editingDeadline, setEditingDeadline] = useState<Date | null>(
@@ -60,7 +65,14 @@ const TodoItem = (props: Props) => {
 
   if (isEditing) {
     return (
-      <div className="space-y-2 rounded-md border border-indigo-400 bg-white px-4 py-2.5 drop-shadow">
+      <div
+        className={twMerge(
+          "space-y-2 rounded-md border px-4 py-2.5 drop-shadow transition-colors",
+          isDark
+            ? "border-indigo-400 bg-neutral-900 text-white"
+            : "border-indigo-400 bg-white text-slate-900",
+        )}
+      >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <input
             type="text"
@@ -73,7 +85,10 @@ const TodoItem = (props: Props) => {
             aria-label="タスク名を編集"
             autoFocus
             className={twMerge(
-              "min-w-0 grow rounded-md border border-gray-300 px-2 py-1 text-base",
+              "min-w-0 grow rounded-md border px-2 py-1 text-base",
+              isDark
+                ? "border-neutral-600 bg-neutral-800 text-white"
+                : "border-gray-300 bg-white text-slate-900",
               isNameInvalid && "border-red-500 outline-red-500",
             )}
           />
@@ -93,19 +108,34 @@ const TodoItem = (props: Props) => {
             <button
               type="button"
               onClick={cancelEditing}
-              className="cursor-pointer rounded-md bg-slate-200 px-2.5 py-1 text-sm font-bold text-slate-700 hover:bg-slate-300"
+              className={twMerge(
+                "cursor-pointer rounded-md px-2.5 py-1 text-sm font-bold",
+                isDark
+                  ? "bg-neutral-700 text-neutral-100 hover:bg-neutral-600"
+                  : "bg-slate-200 text-slate-700 hover:bg-slate-300",
+              )}
             >
               キャンセル
             </button>
           </div>
         </div>
         {isNameInvalid && (
-          <div className="text-xs font-medium text-red-500">{nameError}</div>
+          <div
+            className={twMerge(
+              "text-xs font-medium",
+              isDark ? "text-red-400" : "text-red-500",
+            )}
+          >
+            {nameError}
+          </div>
         )}
         <div className="flex flex-wrap items-center gap-2 text-sm">
           <label
             htmlFor={`edit-deadline-${todo.id}`}
-            className="font-bold text-slate-700"
+            className={twMerge(
+              "font-bold",
+              isDark ? "text-neutral-200" : "text-slate-700",
+            )}
           >
             期限:
           </label>
@@ -121,13 +151,23 @@ const TodoItem = (props: Props) => {
               const dt = e.target.value;
               setEditingDeadline(dt === "" ? null : dayjs(dt).toDate());
             }}
-            className="rounded-md border border-gray-300 px-2 py-0.5 text-slate-700"
+            className={twMerge(
+              "rounded-md border px-2 py-0.5",
+              isDark
+                ? "border-neutral-600 bg-neutral-800 text-white scheme-dark"
+                : "border-gray-300 bg-white text-slate-700",
+            )}
           />
           {editingDeadline && (
             <button
               type="button"
               onClick={() => setEditingDeadline(null)}
-              className="cursor-pointer rounded bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600 hover:bg-slate-200"
+              className={twMerge(
+                "cursor-pointer rounded px-2 py-0.5 text-xs font-medium",
+                isDark
+                  ? "bg-neutral-700 text-neutral-200 hover:bg-neutral-600"
+                  : "bg-slate-100 text-slate-600 hover:bg-slate-200",
+              )}
             >
               期限を解除
             </button>
@@ -138,7 +178,14 @@ const TodoItem = (props: Props) => {
   }
 
   return (
-    <div className="flex items-center justify-between gap-3 rounded-md border border-slate-300 bg-white px-4 py-2 drop-shadow">
+    <div
+      className={twMerge(
+        "flex items-center justify-between gap-3 rounded-md border px-4 py-2 drop-shadow transition-colors",
+        isDark
+          ? "border-neutral-600 bg-neutral-900 text-white"
+          : "border-slate-300 bg-white text-slate-900",
+      )}
+    >
       <div
         className={twMerge(
           "flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1",
@@ -150,30 +197,50 @@ const TodoItem = (props: Props) => {
             type="checkbox"
             checked={todo.isDone}
             onChange={(e) => props.updateIsDone(todo.id, e.target.checked)}
-            className="mr-3 shrink-0 cursor-pointer"
+            className="mr-3 shrink-0 cursor-pointer accent-indigo-500"
           />
           <FontAwesomeIcon
             icon={faPersonDigging}
-            className="mr-2 shrink-0 text-slate-500"
+            className={twMerge(
+              "mr-2 shrink-0",
+              isDark ? "text-neutral-300" : "text-slate-500",
+            )}
           />
-          <span className="min-w-0 text-lg font-medium wrap-anywhere text-slate-700">
+          <span
+            className={twMerge(
+              "min-w-0 text-lg font-medium wrap-anywhere",
+              isDark ? "text-white" : "text-slate-700",
+            )}
+          >
             {todo.name}
           </span>
         </label>
         <span
-          aria-label={`優先度: ${todo.priority}`}
-          className={twMerge("tracking-tighter", getStarColor(todo.priority))}
+          aria-label={`優先度: ${getPriorityLabel(todo.priority)}`}
+          className={getStarColor(todo.priority, isDark)}
         >
-          {num2star(todo.priority)}
+          ★
         </span>
         {todo.deadline && (
-          <span className="flex items-center text-sm text-slate-500">
+          <span
+            className={twMerge(
+              "flex items-center text-sm",
+              isDark ? "text-neutral-300" : "text-slate-500",
+            )}
+          >
             <FontAwesomeIcon icon={faClock} className="mr-0.5" />
             {formattedDate(todo.deadline)}
           </span>
         )}
         {todo.isDone && (
-          <span className="rounded-full bg-slate-800 px-3 py-0.5 text-xs font-medium text-white">
+          <span
+            className={twMerge(
+              "rounded-full px-3 py-0.5 text-xs font-medium",
+              isDark
+                ? "bg-white text-neutral-900"
+                : "bg-slate-800 text-white",
+            )}
+          >
             完了済み
           </span>
         )}
@@ -183,7 +250,12 @@ const TodoItem = (props: Props) => {
           type="button"
           onClick={startEditing}
           aria-label={`${todo.name}を編集`}
-          className="cursor-pointer rounded-md bg-slate-200 px-2 py-1 text-sm font-bold text-slate-700 hover:bg-slate-300"
+          className={twMerge(
+            "cursor-pointer rounded-md px-2 py-1 text-sm font-bold",
+            isDark
+              ? "bg-neutral-700 text-white hover:bg-neutral-600"
+              : "bg-slate-200 text-slate-700 hover:bg-slate-300",
+          )}
         >
           編集
         </button>
@@ -193,7 +265,9 @@ const TodoItem = (props: Props) => {
           aria-label={`${todo.name}を削除`}
           className={twMerge(
             "cursor-pointer rounded-md px-2 py-1 text-sm font-bold",
-            "bg-rose-300 text-white hover:bg-rose-500",
+            isDark
+              ? "bg-rose-600 text-white hover:bg-rose-500"
+              : "bg-rose-300 text-white hover:bg-rose-500",
           )}
         >
           削除

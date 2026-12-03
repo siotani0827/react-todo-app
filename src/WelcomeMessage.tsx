@@ -1,9 +1,11 @@
 import { useState } from "react";
+import { twMerge } from "tailwind-merge";
 
 type Props = {
   name: string;
   uncompletedCount: number;
   updateUserName: (newName: string) => void;
+  isDark: boolean;
 };
 
 const WelcomeMessage = (props: Props) => {
@@ -25,14 +27,13 @@ const WelcomeMessage = (props: Props) => {
     if (trimmedName.length > 0) {
       props.updateUserName(trimmedName);
     } else {
-      // 空欄のまま確定しようとした場合は元の名前に戻す
       setEditingName(props.name);
     }
     setIsEditing(false);
   };
 
   return (
-    <div className="text-blue-700">
+    <div className={props.isDark ? "text-sky-400" : "text-blue-700"}>
       <span>こんにちは、</span>
       {isEditing ? (
         <input
@@ -46,14 +47,22 @@ const WelcomeMessage = (props: Props) => {
           }}
           aria-label="ユーザー名を編集"
           autoFocus
-          className="mx-0.5 w-36 rounded border border-blue-400 bg-white px-1.5 py-0.5 text-sm text-slate-800 outline-blue-500"
+          className={twMerge(
+            "mx-0.5 w-36 rounded border px-1.5 py-0.5 text-sm outline-blue-500",
+            props.isDark
+              ? "border-sky-500 bg-slate-800 text-slate-100"
+              : "border-blue-400 bg-white text-slate-800",
+          )}
         />
       ) : (
         <button
           type="button"
           onClick={startEditing}
           title="クリックして名前を変更"
-          className="cursor-pointer rounded px-0.5 hover:bg-blue-50 hover:underline hover:decoration-dashed"
+          className={twMerge(
+            "cursor-pointer rounded px-0.5 hover:underline hover:decoration-dashed",
+            props.isDark ? "hover:bg-slate-800" : "hover:bg-blue-50",
+          )}
         >
           {props.name}
         </button>

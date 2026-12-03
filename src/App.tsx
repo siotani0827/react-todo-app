@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { ChangeEvent } from "react";
 import type { Todo } from "./types";
 import { initTodos } from "./initTodo";
@@ -8,7 +8,11 @@ import { v4 as uuid } from "uuid";
 import { twMerge } from "tailwind-merge";
 import dayjs from "dayjs";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faTriangleExclamation } from "@fortawesome/free-solid-svg-icons";
+import {
+  faMoon,
+  faSun,
+  faTriangleExclamation,
+} from "@fortawesome/free-solid-svg-icons";
 
 export const getTodoNameError = (name: string): string => {
   const trimmedName = name.trim();
@@ -18,13 +22,34 @@ export const getTodoNameError = (name: string): string => {
   return "";
 };
 
+const PRIORITY_OPTIONS = [
+  { value: 1, label: "低" },
+  { value: 2, label: "中" },
+  { value: 3, label: "高" },
+] as const;
+
 const App = () => {
+  const [isDark, setIsDark] = useState<boolean>(() => {
+    return localStorage.getItem("todoAppDarkMode") === "true";
+  });
   const [userName, setUserName] = useState("寝屋川タヌキ");
   const [todos, setTodos] = useState<Todo[]>(initTodos);
   const [newTodoName, setNewTodoName] = useState("");
-  const [newTodoPriority, setNewTodoPriority] = useState(3);
+  const [newTodoPriority, setNewTodoPriority] = useState(2);
   const [newTodoDeadline, setNewTodoDeadline] = useState<Date | null>(null);
   const [isNameTouched, setIsNameTouched] = useState(false);
+
+  // 画面全体の背景色と文字色を切り替え、設定を保存する
+  useEffect(() => {
+    localStorage.setItem("todoAppDarkMode", String(isDark));
+    if (isDark) {
+      document.body.classList.add("bg-slate-900", "text-slate-100");
+      document.body.classList.remove("bg-white", "text-slate-900");
+    } else {
+      document.body.classList.add("bg-white", "text-slate-900");
+      document.body.classList.remove("bg-slate-900", "text-slate-100");
+    }
+  }, [isDark]);
 
   const uncompletedCount = todos.filter((todo) => !todo.isDone).length;
   const completedCount = todos.length - uncompletedCount;
@@ -61,7 +86,7 @@ const App = () => {
     };
     setTodos((currentTodos) => [...currentTodos, newTodo]);
     setNewTodoName("");
-    setNewTodoPriority(3);
+    setNewTodoPriority(2);
     setNewTodoDeadline(null);
     setIsNameTouched(false);
   };
@@ -97,20 +122,40 @@ const App = () => {
   };
 
   return (
-    <div className="mx-4 mt-10 max-w-2xl md:mx-auto">
-      <h1 className="mb-4 text-2xl font-bold">TodoApp</h1>
+    <div className="mx-4 mt-10 mb-10 max-w-2xl md:mx-auto">
+      <div className="mb-4 flex items-center justify-between">
+        <h1 className="text-2xl font-bold">TodoApp</h1>
+        <button
+          type="button"
+          onClick={() => setIsDark((prev) => !prev)}
+          aria-label={isDark ? "ライトモードに切り替え" : "ダークモードに切り替え"}
+          className={twMerge(
+            "flex cursor-pointer items-center gap-2 rounded-full border px-3 py-1.5 text-sm font-bold transition-colors",
+            isDark
+              ? "border-slate-600 bg-slate-800 text-amber-300 hover:bg-slate-700"
+              : "border-slate-300 bg-slate-100 text-slate-700 hover:bg-slate-200",
+          )}
+        >
+          <FontAwesomeIcon icon={isDark ? faSun : faMoon} />
+          <span>{isDark ? "ライト" : "ダーク"}</span>
+        </button>
+      </div>
+
       <div className="mb-4">
         <WelcomeMessage
           name={userName}
           uncompletedCount={uncompletedCount}
           updateUserName={setUserName}
+          isDark={isDark}
         />
       </div>
+
       <TodoList
         todos={todos}
         updateIsDone={updateIsDone}
         updateTodo={updateTodo}
         remove={remove}
+        isDark={isDark}
       />
 
       <button
@@ -132,7 +177,12 @@ const App = () => {
           addNewTodo();
         }}
         aria-labelledby="newTodoHeading"
-        className="mt-4 space-y-2 rounded-md border border-slate-300 bg-white p-3 drop-shadow"
+        className={twMerge(
+          "mt-4 space-y-2 rounded-md border p-3 drop-shadow transition-colors",
+          isDark
+            ? "border-slate-700 bg-slate-800 text-slate-100"
+            : "border-slate-300 bg-white text-slate-900",
+        )}
       >
         <h2 id="newTodoHeading" className="text-lg font-bold">
           新しいタスクの追加
@@ -155,7 +205,10 @@ const App = () => {
                 showNewTodoNameError ? "newTodoNameError" : undefined
               }
               className={twMerge(
-                "min-w-0 grow rounded-md border border-gray-300 p-2",
+                "min-w-0 grow rounded-md border p-2",
+                isDark
+                  ? "border-slate-600 bg-slate-700 text-slate-100 placeholder-slate-400"
+                  : "border-gray-300 bg-white text-slate-900",
                 showNewTodoNameError && "border-red-500 outline-red-500",
               )}
               placeholder="2文字以上、32文字以内で入力してください"
@@ -165,7 +218,10 @@ const App = () => {
             <div
               id="newTodoNameError"
               aria-live="polite"
-              className="ml-10 flex items-center space-x-1 text-sm font-medium text-red-500"
+              className={twMerge(
+                "ml-10 flex items-center space-x-1 text-sm font-medium",
+                isDark ? "text-red-400" : "text-red-500",
+              )}
             >
               <FontAwesomeIcon
                 icon={faTriangleExclamation}
@@ -179,7 +235,7 @@ const App = () => {
         <fieldset>
           <legend className="mb-1 font-bold">優先度</legend>
           <div className="flex gap-5">
-            {[1, 2, 3].map((value) => (
+            {PRIORITY_OPTIONS.map(({ value, label }) => (
               <label key={value} className="flex items-center space-x-1">
                 <input
                   id={`priority-${value}`}
@@ -189,7 +245,7 @@ const App = () => {
                   checked={newTodoPriority === value}
                   onChange={updateNewTodoPriority}
                 />
-                <span>{value}</span>
+                <span>{label}</span>
               </label>
             ))}
           </div>
@@ -205,11 +261,16 @@ const App = () => {
             name="deadline"
             value={
               newTodoDeadline
-                ? dayjs(newTodoDeadline).format("YYYY-MM-DDTHH:mm:ss")
+                ? dayjs(newTodoDeadline).format("YYYY-MM-DDTHH:mm")
                 : ""
             }
             onChange={updateDeadline}
-            className="max-w-full min-w-0 rounded-md border border-gray-300 px-2 py-0.5"
+            className={twMerge(
+              "max-w-full min-w-0 rounded-md border px-2 py-0.5",
+              isDark
+                ? "border-slate-600 bg-slate-700 text-slate-100 scheme-dark"
+                : "border-gray-300 bg-white text-slate-900",
+            )}
           />
         </div>
 

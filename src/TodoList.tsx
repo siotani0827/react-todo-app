@@ -6,6 +6,7 @@ type Props = {
   updateIsDone: (id: string, value: boolean) => void;
   updateTodo: (id: string, newName: string, newDeadline: Date | null) => void;
   remove: (id: string) => void;
+  isDark: boolean;
 };
 
 const TodoList = (props: Props) => {
@@ -13,7 +14,7 @@ const TodoList = (props: Props) => {
 
   if (todos.length === 0) {
     return (
-      <div className="text-red-500">
+      <div className={props.isDark ? "text-rose-400" : "text-red-500"}>
         現在、登録されているタスクはありません。
       </div>
     );
@@ -28,6 +29,7 @@ const TodoList = (props: Props) => {
           updateIsDone={props.updateIsDone}
           updateTodo={props.updateTodo}
           remove={props.remove}
+          isDark={props.isDark}
         />
       ))}
     </div>
